@@ -24,6 +24,22 @@ enum PanelPreview {
         defer { try? FileManager.default.removeItem(at: searchDirectory) }
         let store = makeSearchStore(in: searchDirectory)
 
+        if CommandLine.arguments.contains("--search-filters") {
+            var filters = ReviewSearchFilters()
+            filters.organization = "acme"
+            filters.repositories = ["storefront", "storefront-design-system"]
+            filters.states = [.open, .closed]
+            filters.draftStatuses = [.nonDraft]
+            var draft = SavedSearchDraft(name: "Storefront reviews")
+            draft.filters = filters
+            let load: SearchFilterPicker.Load = { _, _, _ in FilterCatalogPage(names: [], nextCursor: nil) }
+            try await writer.write(SearchEditorScreen(search: nil, draft: .constant(draft), load: load, save: { _ in }, back: {}),
+                                   named: "editor", width: width)
+            try await writer.write(SearchFilterPicker(field: .state, selection: filters, load: load, cancel: {}, apply: { _ in }),
+                                   named: "states", width: width)
+            return
+        }
+
         if CommandLine.arguments.dropFirst(2).contains("--failed-checks") {
             let checks = await makeMonitor(openPullRequests: SampleData.checkFailureExamples, searchStore: store)
             try await writer.write(panel(of: checks), named: "panel-failed-checks", width: width)

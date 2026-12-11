@@ -27,6 +27,24 @@ import Testing
         }
     }
 
+    @Test func catalogUsesTheRequestedOrganizationAndCursor() async throws {
+        StubURLProtocol.respond(status: 200, body: #"{"data":{"owner":{"entries":{"nodes":[null,{"value":"web"}],"pageInfo":{"hasNextPage":true,"endCursor":"next"}}}}}"#)
+        let page = try await client.filterCatalog(.repositories, organization: "acme", after: "previous", token: "test")
+        #expect(page.names == ["web"])
+        #expect(page.nextCursor == "next")
+        let body = try #require(StubURLProtocol.lastRequestBody)
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(json["variables"] as? [String: String] == ["org": "acme", "after": "previous"])
+        #expect((json["query"] as? String)?.contains("value:name") == true)
+    }
+
+    @Test func inaccessibleOrganizationIsNotAnEmptyCatalog() async {
+        StubURLProtocol.respond(status: 200, body: #"{"data":{"owner":null},"errors":[{"message":"Forbidden"}]}"#)
+        await #expect(throws: GitHubError.badResponse) {
+            try await client.filterCatalog(.authors, organization: "acme", after: nil, token: "test")
+        }
+    }
+
     @Test func sendsBearerToken() async throws {
         StubURLProtocol.respond(status: 200, body: #"{"data":{"viewer":{"login":"me"},"search":{"nodes":[]}}}"#)
         let snapshot = try await client.fetchOpenPullRequests(token: "abc")

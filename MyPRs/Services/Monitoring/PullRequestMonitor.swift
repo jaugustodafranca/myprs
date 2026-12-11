@@ -137,6 +137,14 @@ final class PullRequestMonitor {
         WidgetCenter.shared.reloadTimelines(ofKind: AppConfig.widgetKind)
     }
 
+    func filterCatalog(_ field: SearchFilterField, organization: String, after: String?) async throws -> FilterCatalogPage {
+        guard isSignedIn, let token = tokenStore.load() else { throw GitHubError.unauthorized }
+        let generation = sessionGeneration
+        let page = try await client.filterCatalog(field, organization: organization, after: after, token: token)
+        guard generation == sessionGeneration else { throw CancellationError() }
+        return page
+    }
+
     func refresh() async {
         guard isSignedIn, !isRefreshing, let token = tokenStore.load() else { return }
         let generation = sessionGeneration

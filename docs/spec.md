@@ -137,7 +137,11 @@ Out of scope for v1: GitLab, multiple accounts.
 
 #### Adding a search
 
-The user pastes either a link or a search; `SavedSearchLink.query(from:)`
+New searches open in Build filters. Select one visible organization, then all or selected repositories and optional included or excluded authors. Catalogs page through GitHub, support local search and retry, and accept a typed author login. Changing organization clears its repository and author selections. Done applies a picker to the draft and Cancel discards that picker's edits.
+
+PR states (open, closed without merge, merged), draft status (draft or non-draft), and review status allow multiple selections. Options within a group are alternatives. Groups and excluded authors are combined with AND. A search starts with open PRs and both draft statuses. Preview the generated query before saving. Visual searches keep optional structured filters alongside the existing query and ID. Existing searches open in the manual editor, including searches with arbitrary GitHub syntax.
+
+In GitHub link or search mode the user pastes either a link or a search; `SavedSearchLink.query(from:)`
 turns it into the query that is run, shown live under the field:
 
 - `https://github.com/<owner>/<repo>/pulls?q=…` (or `/issues`) → the decoded
