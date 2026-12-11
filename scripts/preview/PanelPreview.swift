@@ -32,11 +32,22 @@ enum PanelPreview {
             filters.draftStatuses = [.nonDraft]
             var draft = SavedSearchDraft(name: "Storefront reviews")
             draft.filters = filters
-            let load: SearchFilterPicker.Load = { _, _, _ in FilterCatalogPage(names: [], nextCursor: nil) }
+            let load: SearchFilterPicker.Load = { field, _, _ in
+                let names: [String]
+                switch field {
+                case .organization: names = ["acme", "northwind"]
+                case .repositories: names = ["storefront", "storefront-api", "storefront-design-system", "storefront-web"]
+                case .authors: names = ["alee", "jdoe"]
+                default: names = []
+                }
+                return FilterCatalogPage(names: names, nextCursor: nil)
+            }
             try await writer.write(SearchEditorScreen(search: nil, draft: .constant(draft), load: load, save: { _ in }, back: {}),
                                    named: "editor", width: width)
-            try await writer.write(SearchFilterPicker(field: .state, selection: filters, load: load, cancel: {}, apply: { _ in }),
-                                   named: "states", width: width)
+            for field: SearchFilterField in [.organization, .repositories, .authors, .state, .review] {
+                let picker = SearchFilterPicker(field: field, selection: filters, load: load, cancel: {}, apply: { _ in })
+                try await writer.write(picker, named: "filter-" + field.rawValue, width: width)
+            }
             return
         }
 

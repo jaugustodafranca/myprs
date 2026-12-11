@@ -10,6 +10,7 @@ struct SearchFilterPicker: View {
     let cancel: () -> Void
     let apply: (ReviewSearchFilters) -> Void
 
+    @State private var organization: String
     @State private var choosingRepositories: Bool
 
     @State private var text = ""
@@ -17,11 +18,13 @@ struct SearchFilterPicker: View {
     @State private var attempt = 0
     @State private var loading = false
     @State private var failed = false
+    @State private var catalogComplete = false
 
     init(field: SearchFilterField, selection: ReviewSearchFilters, load: @escaping Load,
          cancel: @escaping () -> Void, apply: @escaping (ReviewSearchFilters) -> Void) {
         self.field = field
         _selection = State(initialValue: selection)
+        _organization = State(initialValue: selection.organization)
         _choosingRepositories = State(initialValue: !selection.repositories.isEmpty)
         self.load = load
         self.cancel = cancel
@@ -31,6 +34,7 @@ struct SearchFilterPicker: View {
     var body: some View {
         PanelScreen(title: field.rawValue, back: cancel, isEditor: true) {
             Button("Done") {
+                if field == .organization { selection.selectOrganization(organization) }
                 if field == .repositories && !choosingRepositories { selection.repositories = [] }
                 apply(selection)
             }
@@ -50,14 +54,21 @@ struct SearchFilterPicker: View {
             }
             .padding(14)
         }
-        .task(id: attempt) { if field.usesCatalog { await refresh() } }
+        .task(id: catalogRequest) {
+            if catalogRequest != nil && !catalogComplete { await refresh() }
+        }
+    }
+
+    private var catalogRequest: Int? {
+        guard field.usesCatalog, field != .repositories || choosingRepositories else { return nil }
+        return attempt
     }
 
     private var valid: Bool {
         switch field {
         case .repositories: !choosingRepositories || !selection.repositories.isEmpty
         case .state: !selection.states.isEmpty && !selection.draftStatuses.isEmpty
-        case .organization: !selection.organization.isEmpty
+        case .organization: !organization.isEmpty
         default: true
         }
     }
@@ -96,7 +107,7 @@ struct SearchFilterPicker: View {
 
     @ViewBuilder private var catalogOptions: some View {
         TextField("Search \(field.rawValue.lowercased())", text: $text)
-        if field == .organization && !selection.organization.isEmpty {
+        if field == .organization && !selection.organization.isEmpty && organization != selection.organization {
             Text("Changing organization clears repository and author selections.")
                 .font(.caption).foregroundStyle(.secondary)
         }
@@ -107,12 +118,12 @@ struct SearchFilterPicker: View {
             ForEach(visibleNames, id: \.self) { name in
                 if field == .organization {
                     Button {
-                        selection.selectOrganization(name)
+                        organization = name
                     } label: {
                         HStack {
                             Text(name)
                             Spacer()
-                            if selection.organization == name { Image(systemName: "checkmark") }
+                            if organization == name { Image(systemName: "checkmark") }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).padding(.vertical, 6)
                 } else {
@@ -179,6 +190,7 @@ struct SearchFilterPicker: View {
                 cursor = page.nextCursor
                 if let cursor, !visited.insert(cursor).inserted { throw URLError(.cannotParseResponse) }
             } while cursor != nil
+            catalogComplete = true
         } catch {
             guard !Task.isCancelled else { return }
             failed = true

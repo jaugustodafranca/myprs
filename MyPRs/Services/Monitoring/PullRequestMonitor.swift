@@ -140,9 +140,14 @@ final class PullRequestMonitor {
     func filterCatalog(_ field: SearchFilterField, organization: String, after: String?) async throws -> FilterCatalogPage {
         guard isSignedIn, let token = tokenStore.load() else { throw GitHubError.unauthorized }
         let generation = sessionGeneration
-        let page = try await client.filterCatalog(field, organization: organization, after: after, token: token)
-        guard generation == sessionGeneration else { throw CancellationError() }
-        return page
+        do {
+            let page = try await client.filterCatalog(field, organization: organization, after: after, token: token)
+            guard generation == sessionGeneration else { throw CancellationError() }
+            return page
+        } catch GitHubError.unauthorized {
+            handleExpiredSession(generation)
+            throw GitHubError.unauthorized
+        }
     }
 
     func refresh() async {
@@ -154,9 +159,7 @@ final class PullRequestMonitor {
         do {
             try await refreshOpenPullRequests(token: token, generation: generation)
         } catch GitHubError.unauthorized {
-            guard generation == sessionGeneration else { return }
-            disconnect(revoke: false)
-            lastError = signOutError ?? "Your GitHub session expired. Sign in again."
+            handleExpiredSession(generation)
             return
         } catch {
             guard generation == sessionGeneration else { return }
@@ -170,6 +173,12 @@ final class PullRequestMonitor {
         apply(searches)
         if lastError == nil { await checkOrganizationAccess(token: token) }
         await checkNotificationPermission()
+    }
+
+    private func handleExpiredSession(_ generation: Int) {
+        guard generation == sessionGeneration else { return }
+        disconnect(revoke: false)
+        lastError = signOutError ?? "Your GitHub session expired. Sign in again."
     }
 
     // MARK: Notifications

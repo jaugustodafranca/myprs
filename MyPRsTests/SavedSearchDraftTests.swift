@@ -71,7 +71,9 @@ import Testing
         #expect(filters.query == "is:pr AND repo:acme/web AND (author:alee OR author:jdoe) AND is:open")
         filters.states = Set(ReviewSearchFilters.State.allCases)
         filters.draftStatuses = [.draft]
+        filters.excludesAuthors = true
         filters.selectOrganization("northwind")
+        #expect(!filters.excludesAuthors)
         #expect(filters.query == "is:pr AND org:northwind AND draft:true")
         filters.states = []
         #expect(filters.query == nil)

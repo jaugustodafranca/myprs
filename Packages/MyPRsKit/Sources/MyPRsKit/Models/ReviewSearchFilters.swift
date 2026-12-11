@@ -36,6 +36,7 @@ public struct ReviewSearchFilters: Codable, Hashable, Sendable {
         organization = login
         repositories = []
         authors = []
+        excludesAuthors = false
     }
 
     public var query: String? {
