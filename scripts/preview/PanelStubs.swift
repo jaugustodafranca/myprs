@@ -31,6 +31,9 @@ final class PullRequestMonitor {
     func signInAgain() async {}
     func cancelSignIn() {}
     func signOut() {}
+    func filterCatalog(_ field: SearchFilterField, organization: String, after: String?) async throws -> FilterCatalogPage {
+        FilterCatalogPage(names: [], nextCursor: nil)
+    }
     func refresh() async {}
     func refreshSearch(_ id: UUID) async {}
     func saveSearch(_ search: SavedSearch) async {}

@@ -5,6 +5,7 @@ import SwiftUI
 struct PanelScreen<Trailing: View, Content: View>: View {
     let title: String
     let back: () -> Void
+    var isEditor = false
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let content: Content
     @State private var headerHeight: CGFloat = 0
@@ -22,17 +23,16 @@ struct PanelScreen<Trailing: View, Content: View>: View {
     private var header: some View {
         HStack(spacing: 8) {
             Button(action: back) {
-                Label("Back", systemImage: "chevron.left")
+                if isEditor { Text("Cancel") } else { Label("Back", systemImage: "chevron.left") }
             }
             .buttonStyle(.borderless)
             .keyboardShortcut(.cancelAction)
             .help("Back (⌘[ or Esc)")
-            Text(title)
-                .font(.title3.weight(.semibold))
-                .lineLimit(1)
+            if !isEditor { Text(title).font(.title3.weight(.semibold)).lineLimit(1) }
             Spacer()
-            trailing
+            if isEditor { trailing.buttonStyle(.borderedProminent) } else { trailing }
         }
+        .overlay { if isEditor { Text(title).font(.headline).allowsHitTesting(false) } }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background { backShortcut }

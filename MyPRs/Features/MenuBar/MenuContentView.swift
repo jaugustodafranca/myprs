@@ -37,7 +37,10 @@ struct MenuContentView: View {
                 monitor: monitor,
                 updater: updater,
                 back: navigation.showList,
-                editSearch: navigation.editSearch,
+                editSearch: { search in
+                    AppActivation.bringToFront()
+                    navigation.editSearch(search)
+                },
                 editPrompt: navigation.editPrompt
             )
             .transition(.opacity)
@@ -45,6 +48,7 @@ struct MenuContentView: View {
             SearchEditorScreen(
                 search: search,
                 draft: Bindable(navigation).draft,
+                load: monitor.filterCatalog,
                 save: { saved in Task { await monitor.saveSearch(saved) } },
                 back: navigation.showSettings
             )

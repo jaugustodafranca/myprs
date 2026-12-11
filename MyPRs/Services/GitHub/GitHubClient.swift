@@ -125,7 +125,7 @@ struct GitHubClient {
         return !Set(granted).isDisjoint(with: ["read:org", "write:org", "admin:org"])
     }
 
-    private func request<Variables: Encodable>(token: String, query: String, variables: Variables = [String: String?]()) throws -> URLRequest {
+    func request<Variables: Encodable>(token: String, query: String, variables: Variables = [String: String?]()) throws -> URLRequest {
         var request = URLRequest(url: Self.endpoint)
         request.httpMethod = "POST"
         request.setValue("bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -139,7 +139,7 @@ struct GitHubClient {
         let variables: Variables
     }
 
-    private func validate(_ response: URLResponse) throws {
+    func validate(_ response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse else { throw GitHubError.badResponse }
         if http.statusCode == 401 { throw GitHubError.unauthorized }
         guard (200..<300).contains(http.statusCode) else { throw GitHubError.badResponse }

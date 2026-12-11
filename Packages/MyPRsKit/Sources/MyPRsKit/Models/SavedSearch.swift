@@ -7,7 +7,10 @@ public struct SavedSearch: Codable, Hashable, Identifiable, Sendable {
     public var query: String
     public var notifies: Bool
 
-    public init(id: UUID = UUID(), name: String, query: String, notifies: Bool = false) {
+    public var filters: ReviewSearchFilters?
+
+    public init(id: UUID = UUID(), name: String, query: String, notifies: Bool = false, filters: ReviewSearchFilters? = nil) {
+        self.filters = filters
         self.id = id
         self.name = name
         self.query = query
